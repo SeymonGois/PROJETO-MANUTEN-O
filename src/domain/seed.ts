@@ -198,7 +198,7 @@ export function edificacoesIniciais(): Edificacao[] {
         c('local', 'Localização', val('Antes do estacionamento, junto à Manutenção', '', 'INF', BRIEF2)),
         c('faixa', 'Largura: faixa a oeste da parede da Manutenção', val(16, 'm', 'INF', BRIEF2 + ' (parede oeste, confirmado 22/12)')),
         c('comprimento', 'Comprimento disponível (ao longo da parede oeste)', val(17.5, 'm', 'EST', 'DWG 02-PLANTA-GERAL rev.zametal: parede oeste da Manutenção (y −1.666,0 a −1.648,5)', 'Confirmar em campo; pode se estender além da parede.')),
-                c('area', 'Área total', val(280, 'm²', 'EST', '16 m × 17,5 m')),
+        c('area', 'Área total', val(280, 'm²', 'EST', '16 m × 17,5 m')),
         c('distancias', 'Distâncias das estruturas existentes'),
         c('restricoes', 'Restrições de construção', pend('')),
         c('acessos', 'Acessos para caminhões e equipamentos', pend('')),
