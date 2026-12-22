@@ -3,6 +3,7 @@ import { CAMPOS_VALOR, type Criticidade, type Disciplina, type Equipamento, type
 import { equipamentoVazio } from '../domain/seed'
 import { useProjeto } from '../store/projeto'
 import { baixar, EditorValor, Selo, ValorTexto } from './comuns'
+import { perguntar } from './dialogo'
 
 const TIPOS: TipoEquipamento[] = ['Compressor parafuso', 'Compressor alternativo', 'Condensador evaporativo', 'Bomba de amônia', 'Reservatório de líquido', 'Separador de líquido', 'Skid de água gelada', 'Transformador', 'Outro']
 const REGIMES: Regime[] = ['-10 °C', '-35 °C', 'Flexível', 'Água gelada', 'N/A']
@@ -28,14 +29,15 @@ export function Inventario() {
 
   async function exportar() {
     const { exportarInventario } = await import('../io/excel')
-    baixar(await exportarInventario(projeto.equipamentos), `inventario-pole-${new Date().toISOString().slice(0, 10)}.xlsx`)
+    const ok = await baixar(await exportarInventario(projeto.equipamentos), `inventario-pole-${new Date().toLocaleDateString('sv')}.xlsx`)
+    if (!ok) setMsg('O download não foi liberado nesta visualização.')
   }
   async function importar(f: File) {
     try {
       const { importarInventario } = await import('../io/excel')
       const r = await importarInventario(await f.arrayBuffer(), projeto.equipamentos)
       if (!r.equipamentos.length) throw new Error('Nenhuma linha com TAG encontrada.')
-      if (!confirm(`Substituir o inventário atual (${projeto.equipamentos.length} itens) por ${r.equipamentos.length} itens da planilha?`)) return
+      if (!(await perguntar(`Substituir o inventário atual (${projeto.equipamentos.length} itens) por ${r.equipamentos.length} itens da planilha?`))) return
       substituirEquipamentos(r.equipamentos)
       setMsg(`${r.equipamentos.length} equipamentos importados.${r.avisos.length ? ' Avisos: ' + r.avisos.join(' ') : ''}`)
     } catch (e) {
@@ -59,7 +61,7 @@ export function Inventario() {
           <button onClick={novo}>+ Equipamento</button>
           <button onClick={exportar}>Exportar Excel</button>
           <button onClick={() => arq.current?.click()}>Importar Excel</button>
-          <input ref={arq} type="file" accept=".xlsx" hidden onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
+          <input ref={arq} type="file" accept=".xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importar(f) }} />
         </div>
       </header>
       {msg && (
@@ -212,8 +214,8 @@ export function Inventario() {
             <p className="nota">Fotografias: entram com o armazenamento de arquivos na próxima etapa.</p>
             <button
               className="perigo"
-              onClick={() => {
-                if (confirm(`Remover ${atual.tag} do inventário?`)) {
+              onClick={async () => {
+                if (await perguntar(`Remover ${atual.tag} do inventário?`)) {
                   removerEquipamento(atual.id)
                   setSel(null)
                 }

@@ -98,11 +98,27 @@ export function CartaoCalculo({ r }: { r: Resultado }) {
   )
 }
 
-export function baixar(blob: Blob, nome: string) {
+type Downloads = { save: (a: { filename: string; data: Blob }) => Promise<unknown> }
+type ClaudeRT = { use: (n: string) => Promise<unknown> }
+
+/** Baixa um arquivo. Dentro do Claude usa a capacidade "downloads"; fora dele, um link comum. */
+export async function baixar(blob: Blob, nome: string): Promise<boolean> {
+  const rt = (window as unknown as { claude?: ClaudeRT }).claude
+  if (rt?.use) {
+    try {
+      const d = (await rt.use('downloads')) as Downloads | null
+      if (!d) return false
+      await d.save({ filename: nome, data: blob })
+      return true
+    } catch {
+      return false
+    }
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = nome
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
 }

@@ -5,6 +5,7 @@ import { Inventario } from './ui/Inventario'
 import { Pendencias } from './ui/Pendencias'
 import { Areas } from './ui/Areas'
 import { baixar } from './ui/comuns'
+import { avisar, Dialogo, perguntar } from './ui/dialogo'
 import type { Projeto } from './domain/types'
 
 const MODULOS: { id: string; n: string; nome: string; fase?: number }[] = [
@@ -40,9 +41,9 @@ export default function App() {
     try {
       const p = JSON.parse(await f.text()) as Projeto
       if (!Array.isArray(p.equipamentos) || !Array.isArray(p.premissas)) throw new Error('Arquivo não é um projeto válido.')
-      if (confirm('Substituir o projeto atual pelo arquivo?')) importarProjeto(p)
+      if (await perguntar('Substituir o projeto atual pelo arquivo?')) importarProjeto(p)
     } catch (e) {
-      alert((e as Error).message)
+      await avisar((e as Error).message)
     }
   }
 
@@ -64,10 +65,10 @@ export default function App() {
           ))}
         </ul>
         <div className="arquivo">
-          <button onClick={() => baixar(new Blob([JSON.stringify(projeto, null, 1)], { type: 'application/json' }), 'projeto-pole.json')}>Salvar projeto (.json)</button>
+          <button onClick={async () => { if (!(await baixar(new Blob([JSON.stringify(projeto, null, 1)], { type: 'application/json' }), 'projeto-pole.json'))) await avisar('O download não foi liberado nesta visualização.') }}>Salvar projeto (.json)</button>
           <button onClick={() => arq.current?.click()}>Abrir projeto</button>
-          <input ref={arq} type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && abrir(e.target.files[0])} />
-          <button className="link" onClick={() => confirm('Restaurar o inventário inicial do diagnóstico? As edições locais serão perdidas.') && restaurarInicial()}>
+          <input ref={arq} type="file" accept=".json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) abrir(f) }} />
+          <button className="link" onClick={async () => (await perguntar('Restaurar o inventário inicial do diagnóstico? As edições locais serão perdidas.')) && restaurarInicial()}>
             Restaurar dados iniciais
           </button>
         </div>
@@ -92,6 +93,7 @@ export default function App() {
           </section>
         )}
       </main>
+      <Dialogo />
     </div>
   )
 }
